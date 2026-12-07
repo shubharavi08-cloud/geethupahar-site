@@ -1,0 +1,94 @@
+# Public pages are open to every crawler, including AI assistants. Private pages are closed.
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /o/
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Claude-User
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin.html
+Disallow: /o.html
+Disallow: /api/
+Disallow: /order.html
+
+Sitemap: https://geethupahar.com/sitemap.xml
