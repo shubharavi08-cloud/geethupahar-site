@@ -11,13 +11,15 @@ const PROD = process.env.NODE_ENV === 'production';
 let RZP_ID = process.env.RAZORPAY_KEY_ID || '', RZP_SECRET = process.env.RAZORPAY_KEY_SECRET || '', RZP_WH = process.env.RAZORPAY_WEBHOOK_SECRET || '';
 const KEYFILE = path.join(DATA, 'razorpay.json'); // keys saved from the admin page (kept out of git)
 try { const k = JSON.parse(require('fs').readFileSync(KEYFILE, 'utf8')); RZP_ID = k.id || RZP_ID; RZP_SECRET = k.secret || RZP_SECRET; RZP_WH = k.wh || RZP_WH; } catch { }
+const RZP_ON = CFG.razorpay === true; // off: any saved keys are ignored and orders are paid by UPI on WhatsApp
+if (!RZP_ON) RZP_ID = RZP_SECRET = RZP_WH = '';
 const ADMIN_PW = process.env.ADMIN_PASSWORD || (PROD ? '' : 'admin123');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ENGINE_DIR = process.env.SONGREEL_DIR || path.join(__dirname, 'songreel');
 let MOCK = !RZP_ID || !RZP_SECRET;
 let MANUAL_ONLY = PROD && MOCK; // live site without Razorpay keys: orders are saved as 'awaiting_payment' and paid by UPI on WhatsApp
 if (PROD && !ADMIN_PW) { console.error('ADMIN_PASSWORD must be set in production'); process.exit(1); }
-if (MANUAL_ONLY) console.warn('NOTE: Razorpay keys missing; orders are taken as awaiting_payment (manual UPI) until keys are added.');
+if (MANUAL_ONLY) console.warn('NOTE: Razorpay is off or has no keys; orders are taken as awaiting_payment (manual UPI).');
 
 fs.mkdirSync(path.join(DATA, 'tmp'), { recursive: true });
 const db = new DatabaseSync(path.join(DATA, 'shop.db'));
@@ -210,8 +212,9 @@ app.post('/api/admin/password', admin, (req, res) => {
   res.json({ ok: true });
 });
 app.post('/api/admin/logout', (req, res) => { res.set('Set-Cookie', 'adm=; HttpOnly; Path=/; Max-Age=0'); res.json({ ok: true }); });
-app.get('/api/admin/me', admin, (req, res) => res.json({ ok: true, mock: MOCK, brand: CFG.brand, rzpId: RZP_ID, live: !MOCK, wh: !!RZP_WH }));
+app.get('/api/admin/me', admin, (req, res) => res.json({ ok: true, mock: MOCK && !PROD, brand: CFG.brand, rzpId: RZP_ID, rzpOn: RZP_ON, live: !MOCK, wh: !!RZP_WH }));
 app.post('/api/admin/razorpay', admin, async (req, res) => {
+  if (!RZP_ON) return res.status(403).json({ error: 'Razorpay is switched off for this site.' });
   const id = clip(req.body?.id, 60).trim(), secret = clip(req.body?.secret, 80).trim();
   if (!/^rzp_(live|test)_\w{8,}$/.test(id) || secret.length < 10) return res.status(400).json({ error: 'Key ID or secret looks wrong.' });
   try { // check the keys with Razorpay before saving
@@ -315,4 +318,4 @@ function purge() {
 setInterval(() => { try { purge(); } catch (e) { console.error('purge', e.message); } }, 6 * 3600e3); setTimeout(() => { try { purge(); } catch { } }, 5000);
 db.prepare("UPDATE orders SET render_status='failed' WHERE render_status='rendering'").run();
 app.use((err, req, res, next) => { console.error(err.message); res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'File too large (max 12 MB per photo).' : 'Server error' }); });
-app.listen(PORT, () => console.log(`${CFG.brand} on :${PORT} ${MANUAL_ONLY ? '(payments: manual UPI until Razorpay keys are added)' : MOCK ? '(payments: TEST MODE, no Razorpay keys)' : '(Razorpay live)'}`));
+app.listen(PORT, () => console.log(`${CFG.brand} on :${PORT} ${MANUAL_ONLY ? '(payments: manual UPI)' : MOCK ? '(payments: TEST MODE, no Razorpay keys)' : '(Razorpay live)'}`));
