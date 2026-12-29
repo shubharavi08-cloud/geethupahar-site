@@ -301,8 +301,8 @@ add(slug="business-jingle-song", kind="use", param="reel", emoji="📢",
     related=["reel-song","housewarming-griha-pravesh-song","retirement-farewell-song","hindi-personalised-song"])
 
 add(slug="baby-monthly-milestone-song", kind="occasion", param="birthday", emoji="🍼",
-    title="Baby Monthly Birthday Song, 1 to 12 Months with Name",
-    desc="A personalised song with your baby's name for each monthly birthday, from 1 to 12 months. Hindi, Kannada, Tamil, Telugu or English. Audio or video, in 48 hours.",
+    title="1 to 12 Month Birthday Song with Name for Your Baby",
+    desc="A 1 to 12 month birthday song with your baby's name, made for each monthly birthday. Hindi, Kannada, Tamil, Telugu or English. Audio or video, in 48 hours.",
     h1="A Personalised Song for Every Monthly Birthday, 1 to 12 Months",
     lede="Many families celebrate a baby's monthly birthday with a cake, a photo and a reel. A song with your baby's name and that month's small win in it turns each one into a keepsake you can play back at the first birthday.",
     inside=["Your baby's name sung clearly in the hook, with the month number woven in (for example, 'three months old today')",
@@ -322,8 +322,8 @@ add(slug="baby-monthly-milestone-song", kind="occasion", param="birthday", emoji
     related=["first-birthday-baby-song","birthday-song","song-for-mother","kannada-personalised-song"])
 
 add(slug="congratulations-song", kind="occasion", param="other", emoji="🎉",
-    title="Personalised Congratulations Song with Name | Geeth Upahar",
-    desc="A personalised congratulations song for a student, a new job, a promotion or a win. Their name and your message, in Hindi, Kannada, Tamil, Telugu or English. 48 hours.",
+    title="Congratulations Song for Students, Results and New Jobs | Geeth Upahar",
+    desc="A personalised congratulations song for students after exam results, a new job, a promotion or a win. Their name and your message, in Hindi, Kannada, Tamil, Telugu or English. 48 hours.",
     h1="A Personalised Congratulations Song for Their Big Moment",
     lede="Exam results, a first job, a promotion, a new baby or a sports win: a message in a chat is forgotten by evening. A song with their name and exactly what they achieved is something they will replay and show people.",
     inside=["Their name in the hook and the achievement named plainly, so the song is clearly about them",
