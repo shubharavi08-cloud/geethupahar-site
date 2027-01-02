@@ -228,6 +228,7 @@ function audio() {
   if (!ac) {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
     ac = new C(); master = ac.createGain(); master.connect(ac.destination);
     music = ac.createGain(); music.gain.value = .35; music.connect(master);
   }
@@ -279,6 +280,30 @@ function musicOn() {
 const musicOff = () => clearInterval(musicTimer);
 $('#mute').onclick = () => { muted = !muted; audio(); $('#mute').textContent = muted ? '🔇' : '🔊'; $('#vid').muted = muted; };
 
+/* ---------- the singing guide ---------- */
+const LINES = {hello: [0.0, 5.02], candles: [5.32, 4.68], wish: [10.3, 4.41], balloons: [15.01, 5.5], find: [20.81, 4.51], band: [25.62, 4.58], cloud: [30.5, 4.45], present: [35.25, 4.4], end: [39.95, 6.54]};
+let voiceBuf = null, voiceLoad = null, voiceSrc = null, queue = [], greet = false;
+const voiceData = fetch('lines.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
+function loadVoice() {
+  if (voiceLoad || !ac) return;
+  voiceLoad = voiceData.then(a => new Promise((ok, no) => a ? ac.decodeAudioData(a, ok, no) : no())).then(b => { voiceBuf = b; }).catch(() => {});
+}
+function duck(on) { if (music) music.gain.setTargetAtTime(on ? 0 : .35, ac.currentTime, .12); }
+function hush() {
+  queue = [];
+  if (voiceSrc) { voiceSrc.onended = null; try { voiceSrc.stop(); } catch (_) {} voiceSrc = null; }
+  duck(false);
+}
+function sing(...keys) { if (!ac) return; hush(); queue = keys; if (ac.state !== 'running') ac.resume(); nextLine(); }
+function nextLine() {
+  if (!queue.length) { duck(false); return; }
+  if (!voiceBuf) { const q = queue; if (voiceLoad) voiceLoad.then(() => { if (voiceBuf && queue === q && !voiceSrc) nextLine(); }); return; }
+  const [from, len] = LINES[queue.shift()];
+  voiceSrc = ac.createBufferSource(); voiceSrc.buffer = voiceBuf; voiceSrc.connect(master); duck(true);
+  voiceSrc.onended = () => { voiceSrc = null; nextLine(); };
+  voiceSrc.start(0, from, len);
+}
+
 /* ---------- sparkles and confetti ---------- */
 const fx = $('#fx'), cx = fx.getContext('2d');
 const COL = ['#ff5fa2','#ffd23f','#3ddbd9','#8a55d6','#7ed957','#ff8a3d','#ffffff'];
@@ -312,6 +337,7 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 function stop() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(frame); }
 function show(n) {
   stop(); game = n;
+  if (n === 0 || n === 7) hush();
   document.querySelectorAll('.screen').forEach((s, i) => s.classList.toggle('on', i === n));
   $('#hud').style.display = n >= 1 && n <= 6 ? 'flex' : 'none';
   [...$('#hud').children].forEach((s, i) => s.classList.toggle('got', i < n - 1));
@@ -332,12 +358,14 @@ function candles() {
   const row = $('#candles'); row.innerHTML = ''; $('#blow').style.display = 'none';
   $('#say1').innerHTML = 'Light your 5 candles!<small>Tap each candle</small>';
   let lit = 0;
+  if (greet) sing('hello', 'candles'); else sing('candles');
+  greet = false;
   ['#ff5fa2','#ffb11f','#2fbf71','#2f9bff','#8a55d6'].forEach(c => {
     const b = document.createElement('div'); b.className = 'candle'; b.style.setProperty('--c', c); b.innerHTML = '<i></i><s></s>';
     b.onpointerdown = () => {
       if (b.classList.contains('lit') || lit >= 5) return;
       b.classList.add('lit'); bell([523,587,659,784,880][lit++], 0, .3); const [x, y] = at(b); burst(x, y - 40, 14, 5, ['★','✦']);
-      if (lit === 5) later(() => { $('#say1').innerHTML = 'Make a wish!<small>Then press BLOW</small>'; $('#blow').style.display = 'block'; sfx.yes(); }, 500);
+      if (lit === 5) later(() => { $('#say1').innerHTML = 'Make a wish!<small>Then press BLOW</small>'; $('#blow').style.display = 'block'; sfx.yes(); sing('wish'); }, 500);
     };
     row.appendChild(b);
   });
@@ -355,6 +383,7 @@ function balloons() {
   const W = $('#app').clientWidth, H = $('#app').clientHeight;
   const hues = ['#ff5fa2cc','#ffd23fcc','#3ddbd9cc','#8a55d6cc','#7ed957cc','#ff8a3dcc','#5aa9ffcc'];
   let popped = 0;
+  sing('balloons');
   const list = shuffle([...TOYS]).map((t, i) => {
     const el = document.createElement('div'); el.className = 'bal';
     el.innerHTML = `<div class="skin" style="background:${hues[i]}"></div><div class="in">${img(t)}</div>`;
@@ -394,6 +423,7 @@ function balloons() {
 function find() {
   const grid = $('#boxes'), ask = $('#ask'); let round = 0, open = false, target;
   const order = shuffle([...TOYS]);
+  sing('find');
   function deal() {
     open = false; grid.innerHTML = ''; ask.innerHTML = '';
     target = order[round];
@@ -427,6 +457,7 @@ function band() {
   const stage = $('#band'), bar = $('#meter i'), heard = new Set(); let taps = 0;
   stage.innerHTML = ''; bar.style.width = 0;
   const notes = [523, 587, 659, 698, 784, 880, 1047], NEED = 14;
+  sing('band');
   TOYS.forEach((t, i) => {
     const b = document.createElement('button'); b.style.setProperty('--c', COL[i % 6] + 'cc'); b.innerHTML = img(t); b.setAttribute('aria-label', t.name);
     b.onpointerdown = () => {
@@ -443,6 +474,7 @@ function band() {
 
 /* 5. rub the cloud away */
 function cloud() {
+  sing('cloud');
   const c = $('#scratch'), g = c.getContext('2d'), W = $('#app').clientWidth, H = $('#app').clientHeight;
   c.width = W; c.height = H; c.style.transition = ''; c.style.opacity = 1; g.globalCompositeOperation = 'source-over';
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffd6ef'); gr.addColorStop(1, '#c9b6ff');
@@ -484,6 +516,7 @@ function loadVideo() {
   fetch('gift.mp4').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (!vid.getAttribute('src')) { vid.src = URL.createObjectURL(new Blob([b], {type: 'video/mp4'})); } }).catch(() => {});
 }
 function gift() {
+  sing('present');
   taps = 0; const p = $('#present'); p.className = 'gift';
   $('#say6').innerHTML = 'Your present, Bhuvi!<small>Tap it 3 times</small>';
 }
@@ -507,17 +540,17 @@ function play() {
   vid.muted = muted; try { vid.currentTime = 0; } catch (_) {}
   const p = vid.play(); if (p) p.catch(() => { $('#tapplay').style.display = 'block'; });
 }
-vid.onplaying = () => { $('#tapplay').style.display = 'none'; $('#after').style.display = 'none'; };
-vid.onended = () => { $('#after').style.display = 'flex'; rain(120); };
+vid.onplaying = () => { hush(); $('#tapplay').style.display = 'none'; $('#after').style.display = 'none'; };
+vid.onended = () => { $('#after').style.display = 'flex'; rain(120); sing('end'); };
 $('#tapplay button').onclick = play;
-$('#again').onclick = () => { $('#after').style.display = 'none'; play(); };
+$('#again').onclick = () => { hush(); $('#after').style.display = 'none'; play(); };
 $('#replay').onclick = () => { vid.pause(); done = false; audio(); musicOn(); show(1); };
 
 /* start */
 $('#startRow').innerHTML = TOYS.map((t, i) => `<div><span class="hop" style="display:block;height:100%;animation-delay:${i * .12}s">${img(t)}</span></div>`).join('');
 $('#afterRow').innerHTML = TOYS.map((t, i) => `<div><span class="hop" style="display:block;height:100%;animation-delay:${i * .12}s">${img(t)}</span></div>`).join('');
-$('#start').onclick = () => { audio(); loadVideo(); musicOn(); sfx.tada(); rain(50); show(1); };
-$('#skip').onclick = () => { audio(); loadVideo(); show(7); $('#after').style.display = 'none'; play(); };
+$('#start').onclick = () => { audio(); loadVoice(); greet = true; loadVideo(); musicOn(); sfx.tada(); rain(50); show(1); };
+$('#skip').onclick = () => { audio(); loadVoice(); loadVideo(); show(7); $('#after').style.display = 'none'; play(); };
 ['bhuvi_wave.webp','fairy.jpg','candy.jpg','mermaid.jpg','room.jpg'].forEach(s => { new Image().src = s; });
 })();
 </script>
